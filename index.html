@@ -1,0 +1,1395 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SIGT-CR · Sistema Inteligente de Gestión de Tráfico</title>
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600;700&family=Share+Tech+Mono&family=Exo+2:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #040d1a;
+  --bg2: #071325;
+  --bg3: #0a1c35;
+  --panel: #0d2040;
+  --panel2: #0f2548;
+  --border: #1a3a6080;
+  --border2: #2a5090;
+  --accent: #00d4ff;
+  --accent2: #0090cc;
+  --accent3: #00ffcc;
+  --green: #00e676;
+  --yellow: #ffd740;
+  --orange: #ff9100;
+  --red: #ff3d57;
+  --text: #c8e0f8;
+  --text2: #6a9cc8;
+  --text3: #3a6090;
+  --glow: 0 0 20px rgba(0,212,255,0.3);
+  --glow2: 0 0 40px rgba(0,212,255,0.15);
+  --font-display: 'Rajdhani', sans-serif;
+  --font-mono: 'Share Tech Mono', monospace;
+  --font-body: 'Exo 2', sans-serif;
+}
+
+* { margin:0; padding:0; box-sizing:border-box; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-body);
+  height: 100vh;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ─── TOPBAR ─── */
+#topbar {
+  background: linear-gradient(90deg, #020a16, #071325 40%, #020a16);
+  border-bottom: 1px solid var(--border2);
+  height: 52px;
+  display: flex;
+  align-items: center;
+  padding: 0 20px;
+  flex-shrink: 0;
+  position: relative;
+  z-index: 100;
+}
+#topbar::after {
+  content:'';
+  position:absolute; bottom:-1px; left:0; right:0; height:1px;
+  background: linear-gradient(90deg, transparent, var(--accent), transparent);
+  animation: scanline 4s linear infinite;
+}
+@keyframes scanline { 0%{opacity:0.3} 50%{opacity:1} 100%{opacity:0.3} }
+
+.logo {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-right: 32px;
+}
+.logo-icon {
+  width: 34px; height: 34px;
+  background: linear-gradient(135deg, var(--accent2), var(--accent));
+  clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 14px; font-weight: 900; color: var(--bg);
+  font-family: var(--font-display);
+  animation: pulse-logo 3s ease-in-out infinite;
+}
+@keyframes pulse-logo {
+  0%,100%{box-shadow: 0 0 10px rgba(0,212,255,0.4)}
+  50%{box-shadow: 0 0 25px rgba(0,212,255,0.8)}
+}
+.logo-text { font-family: var(--font-display); font-weight: 700; font-size: 18px; letter-spacing: 2px; color: var(--accent); }
+.logo-sub { font-size: 10px; color: var(--text3); letter-spacing: 1px; font-family: var(--font-mono); }
+
+.nav-tabs {
+  display: flex;
+  gap: 4px;
+  flex: 1;
+}
+.nav-tab {
+  padding: 6px 18px;
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 13px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  cursor: pointer;
+  border: 1px solid transparent;
+  border-radius: 3px;
+  color: var(--text3);
+  transition: all 0.2s;
+  position: relative;
+  background: transparent;
+}
+.nav-tab:hover { color: var(--accent); border-color: var(--border2); background: rgba(0,144,204,0.08); }
+.nav-tab.active {
+  color: var(--accent);
+  border-color: var(--accent2);
+  background: rgba(0,144,204,0.15);
+  box-shadow: 0 0 12px rgba(0,212,255,0.2);
+}
+.nav-tab.active::after {
+  content:'';
+  position:absolute; bottom:-7px; left:50%; transform:translateX(-50%);
+  width:60%; height:2px;
+  background: var(--accent);
+  box-shadow: var(--glow);
+}
+
+.topbar-right {
+  display: flex; align-items: center; gap: 18px; margin-left: 20px;
+}
+.status-pill {
+  display: flex; align-items: center; gap: 6px;
+  background: rgba(0,230,118,0.1); border: 1px solid rgba(0,230,118,0.3);
+  border-radius: 20px; padding: 3px 12px;
+  font-family: var(--font-mono); font-size: 11px; color: var(--green);
+}
+.dot { width:7px; height:7px; border-radius:50%; background:var(--green); animation:blink 2s infinite; }
+@keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.3} }
+#clock { font-family: var(--font-mono); font-size: 13px; color: var(--text2); letter-spacing: 2px; }
+
+/* ─── MAIN LAYOUT ─── */
+#main { display: flex; flex: 1; overflow: hidden; }
+
+/* ─── SIDEBAR ─── */
+#sidebar {
+  width: 200px;
+  background: var(--bg2);
+  border-right: 1px solid var(--border);
+  padding: 16px 0;
+  flex-shrink: 0;
+  overflow-y: auto;
+}
+.sidebar-section { padding: 6px 16px 4px; font-family: var(--font-mono); font-size: 10px; color: var(--text3); letter-spacing: 2px; margin-top: 8px; }
+.sidebar-item {
+  display: flex; align-items: center; gap: 10px;
+  padding: 9px 20px;
+  cursor: pointer;
+  font-family: var(--font-body); font-size: 13px; font-weight: 400;
+  color: var(--text2); border-left: 2px solid transparent;
+  transition: all 0.2s;
+}
+.sidebar-item:hover { color: var(--text); background: rgba(0,212,255,0.05); }
+.sidebar-item.active { color: var(--accent); border-left-color: var(--accent); background: rgba(0,212,255,0.08); }
+.sidebar-icon { font-size: 15px; min-width: 18px; text-align: center; }
+.badge {
+  margin-left: auto; background: var(--red); color: #fff;
+  border-radius: 10px; padding: 1px 7px; font-size: 10px;
+  font-family: var(--font-mono);
+}
+.badge.warn { background: var(--orange); }
+.badge.ok { background: var(--green); color: var(--bg); }
+
+/* ─── CONTENT ─── */
+#content { flex:1; overflow-y:auto; padding: 16px; background: var(--bg); }
+
+/* ─── SCREENS ─── */
+.screen { display:none; }
+.screen.active { display:block; animation: fadeIn 0.3s ease; }
+@keyframes fadeIn { from{opacity:0;transform:translateY(6px)} to{opacity:1;transform:translateY(0)} }
+
+/* ─── GRID UTILS ─── */
+.grid-2 { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+.grid-3 { display:grid; grid-template-columns:1fr 1fr 1fr; gap:14px; }
+.grid-4 { display:grid; grid-template-columns:repeat(4,1fr); gap:14px; }
+.grid-5 { display:grid; grid-template-columns:repeat(5,1fr); gap:10px; }
+.col-span-2 { grid-column: span 2; }
+.col-span-3 { grid-column: span 3; }
+
+/* ─── CARDS ─── */
+.card {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 16px;
+  position: relative;
+  overflow: hidden;
+}
+.card::before {
+  content:'';
+  position:absolute; top:0; left:0; right:0; height:1px;
+  background: linear-gradient(90deg, transparent, var(--accent2)40, transparent);
+}
+.card-title {
+  font-family: var(--font-display); font-weight: 600; font-size: 12px;
+  letter-spacing: 2px; text-transform: uppercase;
+  color: var(--text3); margin-bottom: 12px;
+  display: flex; align-items: center; gap: 8px;
+}
+.card-title .icon { color: var(--accent); font-size: 14px; }
+
+/* ─── KPI CARDS ─── */
+.kpi-card {
+  background: linear-gradient(135deg, var(--panel) 0%, var(--panel2) 100%);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 14px 18px;
+  position: relative;
+  overflow: hidden;
+}
+.kpi-card::after {
+  content:'';
+  position:absolute; top:0; right:0;
+  width:80px; height:80px;
+  background: radial-gradient(circle, rgba(0,212,255,0.07) 0%, transparent 70%);
+}
+.kpi-label { font-family: var(--font-mono); font-size: 10px; color: var(--text3); letter-spacing: 1px; text-transform: uppercase; }
+.kpi-value {
+  font-family: var(--font-display); font-weight: 700; font-size: 32px;
+  color: var(--accent); line-height: 1.1; margin: 4px 0;
+  text-shadow: 0 0 20px rgba(0,212,255,0.5);
+}
+.kpi-unit { font-family: var(--font-mono); font-size: 11px; color: var(--text2); }
+.kpi-delta {
+  font-family: var(--font-mono); font-size: 11px; margin-top: 4px;
+}
+.kpi-delta.up { color: var(--green); }
+.kpi-delta.down { color: var(--red); }
+
+/* ─── PAGE HEADER ─── */
+.page-header {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 16px;
+}
+.page-title { font-family: var(--font-display); font-weight: 700; font-size: 22px; letter-spacing: 1px; }
+.page-sub { font-family: var(--font-mono); font-size: 11px; color: var(--text3); margin-top: 2px; }
+.page-actions { display:flex; gap:8px; }
+.btn {
+  padding: 7px 16px;
+  font-family: var(--font-display); font-weight: 600; font-size: 12px; letter-spacing: 1px;
+  border-radius: 4px; cursor: pointer; border: none; text-transform: uppercase;
+  transition: all 0.2s;
+}
+.btn-primary { background: var(--accent2); color: #fff; }
+.btn-primary:hover { background: var(--accent); box-shadow: var(--glow); }
+.btn-ghost { background: transparent; color: var(--text2); border: 1px solid var(--border2); }
+.btn-ghost:hover { color: var(--accent); border-color: var(--accent); }
+
+/* ─── MAP ─── */
+#map-container {
+  background: var(--bg3);
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  overflow: hidden;
+  position: relative;
+  height: 420px;
+}
+#map-svg { width:100%; height:100%; }
+
+/* Road styles */
+.road { stroke: #1a3a60; stroke-width: 6; fill: none; opacity: 0.8; }
+.road-main { stroke: #1e4a70; stroke-width: 10; }
+.road-label { fill: var(--text3); font-family: var(--font-mono); font-size: 9px; }
+
+/* Node */
+.intersection {
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.intersection:hover .node-ring { opacity: 1; }
+.node-outer { fill: none; stroke: var(--accent); stroke-width: 1.5; opacity: 0.4; }
+.node-mid { fill: var(--bg3); stroke: var(--accent2); stroke-width: 2; }
+.node-inner { }
+.node-ring {
+  fill: none; stroke: var(--accent);
+  opacity: 0;
+  animation: ring-pulse 2s ease-out infinite;
+}
+@keyframes ring-pulse {
+  0% { r: 10; opacity: 0.8; stroke-width: 2; }
+  100% { r: 22; opacity: 0; stroke-width: 0.5; }
+}
+
+.map-legend {
+  position: absolute; bottom: 12px; left: 12px;
+  background: rgba(4,13,26,0.85); border: 1px solid var(--border); border-radius: 6px;
+  padding: 10px 14px; font-family: var(--font-mono); font-size: 11px;
+}
+.legend-row { display:flex; align-items:center; gap:8px; margin-bottom:4px; }
+.legend-dot { width:10px; height:10px; border-radius:50%; }
+.map-overlay {
+  position: absolute; top: 12px; right: 12px;
+  background: rgba(4,13,26,0.85); border: 1px solid var(--border); border-radius: 6px;
+  padding: 12px; font-family: var(--font-mono); font-size: 11px; min-width: 160px;
+}
+.map-overlay-title { color: var(--accent); font-size: 10px; letter-spacing: 2px; margin-bottom: 8px; text-transform: uppercase; }
+
+/* ─── TRAFFIC NODE POPUP ─── */
+#node-popup {
+  position: absolute; display: none;
+  background: rgba(7,19,37,0.97); border: 1px solid var(--accent2);
+  border-radius: 8px; padding: 14px; width: 200px;
+  box-shadow: 0 0 30px rgba(0,212,255,0.2);
+  font-family: var(--font-body); font-size: 12px;
+  z-index: 50; pointer-events: none;
+}
+#node-popup::before {
+  content:'';
+  position:absolute; bottom:-7px; left:50%; transform:translateX(-50%);
+  width:0; height:0;
+  border-left:7px solid transparent; border-right:7px solid transparent;
+  border-top:7px solid var(--accent2);
+}
+.popup-title { font-family: var(--font-display); font-weight: 700; font-size: 14px; color: var(--accent); margin-bottom: 8px; }
+.popup-row { display:flex; justify-content:space-between; margin-bottom:4px; color: var(--text2); }
+.popup-row span:last-child { color: var(--text); font-family: var(--font-mono); }
+.popup-status { margin-top:8px; text-align:center; font-family:var(--font-mono); font-size:10px; letter-spacing:2px; padding:4px; border-radius:3px; }
+
+/* ─── CHARTS ─── */
+.chart-wrap { position: relative; }
+canvas { display:block; }
+
+/* ─── TABLE ─── */
+.data-table { width:100%; border-collapse: collapse; font-size: 12px; }
+.data-table th {
+  background: rgba(0,144,204,0.1); padding: 9px 12px; text-align: left;
+  font-family: var(--font-mono); font-size: 10px; letter-spacing: 1px;
+  color: var(--text3); border-bottom: 1px solid var(--border2); text-transform: uppercase;
+}
+.data-table td {
+  padding: 9px 12px; border-bottom: 1px solid var(--border);
+  font-family: var(--font-body); font-size: 12px; color: var(--text2);
+}
+.data-table tr:hover td { background: rgba(0,212,255,0.04); color: var(--text); }
+.status-badge {
+  display: inline-block; padding: 2px 10px; border-radius: 12px;
+  font-family: var(--font-mono); font-size: 10px; letter-spacing: 1px;
+}
+.s-ok { background: rgba(0,230,118,0.15); color: var(--green); border: 1px solid rgba(0,230,118,0.3); }
+.s-warn { background: rgba(255,145,0,0.15); color: var(--orange); border: 1px solid rgba(255,145,0,0.3); }
+.s-crit { background: rgba(255,61,87,0.15); color: var(--red); border: 1px solid rgba(255,61,87,0.3); }
+
+/* ─── TRAFFIC LIGHT ─── */
+.semaforo-grid { display: flex; flex-wrap: wrap; gap: 10px; }
+.semaforo-card {
+  background: var(--bg3); border: 1px solid var(--border); border-radius: 8px;
+  padding: 12px; width: calc(20% - 8px); min-width: 110px;
+  text-align: center; cursor: pointer; transition: all 0.2s;
+  position: relative;
+}
+.semaforo-card:hover { border-color: var(--accent2); background: var(--panel); }
+.semaforo-id { font-family: var(--font-mono); font-size: 10px; color: var(--text3); margin-bottom: 8px; }
+.semaforo-name { font-family: var(--font-display); font-size: 12px; font-weight: 600; color: var(--text); margin-bottom: 10px; line-height: 1.2; }
+.lights { display: flex; flex-direction: column; gap: 5px; align-items: center; margin: 0 auto 10px; width: 24px; }
+.light { width: 20px; height: 20px; border-radius: 50%; border: 2px solid rgba(255,255,255,0.1); transition: all 0.3s; }
+.light.on-green { background: var(--green); box-shadow: 0 0 12px var(--green), 0 0 24px rgba(0,230,118,0.5); }
+.light.on-yellow { background: var(--yellow); box-shadow: 0 0 12px var(--yellow); }
+.light.on-red { background: var(--red); box-shadow: 0 0 12px var(--red); }
+.light.off { background: rgba(255,255,255,0.05); }
+.semaforo-timer { font-family: var(--font-mono); font-size: 18px; font-weight: bold; color: var(--accent); }
+.semaforo-info { font-family: var(--font-mono); font-size: 9px; color: var(--text3); margin-top: 4px; }
+
+/* ─── PROGRESS BARS ─── */
+.progress-wrap { margin-bottom: 12px; }
+.progress-label { display: flex; justify-content: space-between; margin-bottom: 4px; font-family: var(--font-mono); font-size: 11px; color: var(--text2); }
+.progress-bar { height: 6px; background: var(--bg3); border-radius: 3px; overflow: hidden; }
+.progress-fill {
+  height: 100%; border-radius: 3px;
+  background: linear-gradient(90deg, var(--accent2), var(--accent));
+  transition: width 1s ease;
+  position: relative;
+}
+.progress-fill::after {
+  content:''; position:absolute; top:0; right:0; bottom:0; width:30px;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.3));
+  animation: shimmer 2s infinite;
+}
+@keyframes shimmer { 0%{opacity:0}50%{opacity:1}100%{opacity:0} }
+.progress-fill.warn { background: linear-gradient(90deg, var(--orange), #ffb300); }
+.progress-fill.crit { background: linear-gradient(90deg, #cc0000, var(--red)); }
+
+/* ─── INCIDENT LIST ─── */
+.incident-item {
+  display: flex; align-items: flex-start; gap: 12px;
+  padding: 10px 0; border-bottom: 1px solid var(--border);
+}
+.incident-item:last-child { border-bottom: none; }
+.incident-icon { font-size: 18px; min-width: 28px; text-align:center; margin-top:2px; }
+.incident-body { flex:1; }
+.incident-title { font-family: var(--font-display); font-weight: 600; font-size: 13px; }
+.incident-meta { font-family: var(--font-mono); font-size: 10px; color: var(--text3); margin-top: 2px; }
+.incident-time { font-family: var(--font-mono); font-size: 10px; color: var(--text3); min-width: 60px; text-align:right; }
+
+/* ─── GAUGE ─── */
+.gauge-wrap { display:flex; justify-content:center; align-items:center; flex-direction:column; }
+.gauge-svg { overflow:visible; }
+
+/* ─── SCROLLBAR ─── */
+::-webkit-scrollbar { width: 4px; }
+::-webkit-scrollbar-track { background: var(--bg); }
+::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+
+/* ─── ALERT BAR ─── */
+#alert-bar {
+  background: rgba(255,145,0,0.12); border-bottom: 1px solid rgba(255,145,0,0.3);
+  padding: 5px 20px; display:flex; align-items:center; gap:12px;
+  font-family: var(--font-mono); font-size: 11px; color: var(--orange);
+  flex-shrink: 0;
+}
+.alert-tag { background: var(--orange); color: #000; padding: 1px 8px; border-radius: 2px; font-weight: bold; font-size: 10px; }
+.alert-scroll { flex:1; overflow:hidden; white-space:nowrap; position:relative; }
+.alert-text { display:inline-block; animation: marquee 30s linear infinite; }
+@keyframes marquee { 0%{transform:translateX(100%)} 100%{transform:translateX(-100%)} }
+
+/* ─── MINI SPARKLINE ─── */
+.sparkline { display:inline-block; vertical-align:middle; }
+
+/* ─── PREDICCION SCREEN ─── */
+.route-card {
+  background: var(--bg3); border: 1px solid var(--border); border-radius: 6px;
+  padding: 14px; margin-bottom: 10px; display:flex; gap:14px; align-items:center;
+}
+.route-icon { font-size: 28px; }
+.route-info { flex:1; }
+.route-name { font-family: var(--font-display); font-weight: 600; font-size: 14px; }
+.route-detail { font-family: var(--font-mono); font-size: 11px; color: var(--text3); margin-top:3px; }
+.congestion-bar { height: 8px; background: var(--bg); border-radius: 4px; margin-top: 8px; overflow:hidden; }
+.congestion-fill { height:100%; border-radius:4px; transition: width 1.5s ease; }
+.c-low { background: var(--green); }
+.c-med { background: var(--yellow); }
+.c-high { background: var(--orange); }
+.c-crit { background: var(--red); }
+.route-pct { font-family: var(--font-mono); font-size: 18px; font-weight:bold; min-width:48px; text-align:center; }
+
+/* ─── SYSTEM HEALTH ─── */
+.health-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+.health-item {
+  background: var(--bg3); border: 1px solid var(--border); border-radius: 6px; padding: 14px;
+  display:flex; align-items:center; gap:12px;
+}
+.health-icon { font-size:24px; min-width:30px; text-align:center; }
+.health-name { font-family: var(--font-display); font-size: 13px; font-weight:600; }
+.health-val { font-family: var(--font-mono); font-size: 11px; color: var(--text3); margin-top:2px; }
+
+</style>
+</head>
+<body>
+
+<!-- TOP BAR -->
+<div id="topbar">
+  <div class="logo">
+    <div class="logo-icon">⬡</div>
+    <div>
+      <div class="logo-text">SIGT·CR</div>
+      <div class="logo-sub">v2.4.1 · CCT-ACTIVO</div>
+    </div>
+  </div>
+  <div class="nav-tabs">
+    <div class="nav-tab active" onclick="showScreen('mapa')">🗺 Mapa en Vivo</div>
+    <div class="nav-tab" onclick="showScreen('semaforos')">🚦 Semáforos</div>
+    <div class="nav-tab" onclick="showScreen('analitica')">📊 Analítica</div>
+    <div class="nav-tab" onclick="showScreen('prediccion')">🔮 Predicción</div>
+    <div class="nav-tab" onclick="showScreen('incidentes')">⚠️ Incidentes</div>
+    <div class="nav-tab" onclick="showScreen('sistema')">⚙️ Sistema</div>
+  </div>
+  <div class="topbar-right">
+    <div class="status-pill"><div class="dot"></div>SISTEMA OPERATIVO</div>
+    <div id="clock">--:--:--</div>
+  </div>
+</div>
+
+<!-- ALERT BAR -->
+<div id="alert-bar">
+  <span class="alert-tag">⚠ ALERTA</span>
+  <div class="alert-scroll">
+    <span class="alert-text">
+      Congestión detectada en Intersección 07 (Av. Central / Calle 3) · Nivel de servicio F · Tiempo de espera estimado: 4 min 20 s &nbsp;&nbsp;&nbsp;|&nbsp;&nbsp;&nbsp;
+      Sensor inductivo #23 offline – modo de respaldo activado (tiempos fijos) &nbsp;&nbsp;&nbsp;|&nbsp;&nbsp;&nbsp;
+      Evento masivo programado: Estadio Nacional 19:00 hrs – ajuste preventivo de fases activo en nodos IN-12, IN-13, IN-14
+    </span>
+  </div>
+</div>
+
+<!-- MAIN -->
+<div id="main">
+  <!-- SIDEBAR -->
+  <div id="sidebar">
+    <div class="sidebar-section">VISTAS</div>
+    <div class="sidebar-item active" onclick="showScreen('mapa'); setActive(this)"><span class="sidebar-icon">🗺</span>Mapa en Vivo</div>
+    <div class="sidebar-item" onclick="showScreen('semaforos'); setActive(this)"><span class="sidebar-icon">🚦</span>Semáforos</div>
+    <div class="sidebar-item" onclick="showScreen('analitica'); setActive(this)"><span class="sidebar-icon">📊</span>Analítica</div>
+    <div class="sidebar-item" onclick="showScreen('prediccion'); setActive(this)"><span class="sidebar-icon">🔮</span>Predicción IA</div>
+
+    <div class="sidebar-section">GESTIÓN</div>
+    <div class="sidebar-item" onclick="showScreen('incidentes'); setActive(this)"><span class="sidebar-icon">⚠️</span>Incidentes <span class="badge">3</span></div>
+    <div class="sidebar-item" onclick="showScreen('sistema'); setActive(this)"><span class="sidebar-icon">⚙️</span>Sistema <span class="badge warn">1</span></div>
+
+    <div class="sidebar-section">ESTADO RED</div>
+    <div style="padding:8px 16px;">
+      <div class="progress-wrap">
+        <div class="progress-label"><span>Sensores</span><span id="sb-sensores">117/120</span></div>
+        <div class="progress-bar"><div class="progress-fill" style="width:97.5%"></div></div>
+      </div>
+      <div class="progress-wrap">
+        <div class="progress-label"><span>Cámaras</span><span>119/120</span></div>
+        <div class="progress-bar"><div class="progress-fill" style="width:99.1%"></div></div>
+      </div>
+      <div class="progress-wrap">
+        <div class="progress-label"><span>CPU Server</span><span id="sb-cpu">68%</span></div>
+        <div class="progress-bar"><div class="progress-fill warn" id="sb-cpu-bar" style="width:68%"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CONTENT -->
+  <div id="content">
+
+    <!-- ─── SCREEN: MAPA ─── -->
+    <div class="screen active" id="screen-mapa">
+      <div class="page-header">
+        <div>
+          <div class="page-title">Mapa de Tráfico en Tiempo Real</div>
+          <div class="page-sub">30 intersecciones monitoreadas · Actualización cada 5 s · Área metropolitana</div>
+        </div>
+        <div class="page-actions">
+          <button class="btn btn-ghost">↓ Exportar</button>
+          <button class="btn btn-primary">⟳ Sincronizar</button>
+        </div>
+      </div>
+
+      <div class="grid-4" style="margin-bottom:14px;">
+        <div class="kpi-card">
+          <div class="kpi-label">Vehículos detectados</div>
+          <div class="kpi-value" id="kpi-vehiculos">4,287</div>
+          <div class="kpi-unit">en este momento</div>
+          <div class="kpi-delta up" id="kpi-v-delta">▲ +12% vs hora anterior</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Velocidad promedio</div>
+          <div class="kpi-value" id="kpi-vel">28</div>
+          <div class="kpi-unit">km/h (corredores activos)</div>
+          <div class="kpi-delta down">▼ −5 km/h vs línea base</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Ciclos completados</div>
+          <div class="kpi-value" id="kpi-ciclos">47</div>
+          <div class="kpi-unit">ciclos/hora · meta: ≥47</div>
+          <div class="kpi-delta up">▲ +20.5% vs semáforos fijos</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Tiempo de espera prom.</div>
+          <div class="kpi-value" id="kpi-espera">73</div>
+          <div class="kpi-unit">segundos / vehículo</div>
+          <div class="kpi-delta up">▲ −23% reducción lograda</div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card col-span-2" style="padding:0;">
+          <div id="map-container">
+            <svg id="map-svg" viewBox="0 0 900 400" xmlns="http://www.w3.org/2000/svg">
+              <!-- Background grid -->
+              <defs>
+                <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+                  <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#0a1c35" stroke-width="0.5"/>
+                </pattern>
+                <radialGradient id="bg-grad" cx="50%" cy="50%">
+                  <stop offset="0%" stop-color="#0a1c35"/>
+                  <stop offset="100%" stop-color="#040d1a"/>
+                </radialGradient>
+                <filter id="glow-filter">
+                  <feGaussianBlur stdDeviation="2" result="coloredBlur"/>
+                  <feMerge><feMergeNode in="coloredBlur"/><feMergeNode in="SourceGraphic"/></feMerge>
+                </filter>
+              </defs>
+              <rect width="900" height="400" fill="url(#bg-grad)"/>
+              <rect width="900" height="400" fill="url(#grid)"/>
+
+              <!-- Main roads -->
+              <line x1="0" y1="120" x2="900" y2="120" class="road road-main"/>
+              <line x1="0" y1="240" x2="900" y2="240" class="road road-main"/>
+              <line x1="0" y1="330" x2="900" y2="330" class="road"/>
+              <line x1="150" y1="0" x2="150" y2="400" class="road road-main"/>
+              <line x1="310" y1="0" x2="310" y2="400" class="road road-main"/>
+              <line x1="480" y1="0" x2="480" y2="400" class="road road-main"/>
+              <line x1="650" y1="0" x2="650" y2="400" class="road road-main"/>
+              <line x1="800" y1="0" x2="800" y2="400" class="road"/>
+              <!-- Diagonal roads -->
+              <line x1="0" y1="50" x2="350" y2="280" class="road" style="stroke:#162a48;stroke-width:5;"/>
+              <line x1="550" y1="50" x2="900" y2="320" class="road" style="stroke:#162a48;stroke-width:5;"/>
+
+              <!-- Road labels -->
+              <text x="5" y="115" class="road-label">Av. Central</text>
+              <text x="5" y="235" class="road-label">Ruta 32</text>
+              <text x="145" y="15" class="road-label" transform="rotate(90,145,15)">Calle 1</text>
+              <text x="305" y="15" class="road-label" transform="rotate(90,305,15)">Calle 3</text>
+              <text x="475" y="15" class="road-label" transform="rotate(90,475,15)">Calle 7</text>
+              <text x="645" y="15" class="road-label" transform="rotate(90,645,15)">Periférico N</text>
+
+              <!-- Intersections will be drawn by JS -->
+              <g id="intersections"></g>
+            </svg>
+
+            <!-- Legend -->
+            <div class="map-legend">
+              <div class="legend-row"><div class="legend-dot" style="background:#00e676"></div><span>Flujo libre (A-B)</span></div>
+              <div class="legend-row"><div class="legend-dot" style="background:#ffd740"></div><span>Moderado (C-D)</span></div>
+              <div class="legend-row"><div class="legend-dot" style="background:#ff9100"></div><span>Congestionado (E)</span></div>
+              <div class="legend-row"><div class="legend-dot" style="background:#ff3d57"></div><span>Crítico (F)</span></div>
+            </div>
+
+            <!-- Overlay stats -->
+            <div class="map-overlay">
+              <div class="map-overlay-title">Nivel de Servicio</div>
+              <div style="display:flex;flex-direction:column;gap:3px;">
+                <div style="display:flex;justify-content:space-between"><span>Nivel A-B</span><span style="color:var(--green);font-family:var(--font-mono)">14 nodos</span></div>
+                <div style="display:flex;justify-content:space-between"><span>Nivel C-D</span><span style="color:var(--yellow);font-family:var(--font-mono)">10 nodos</span></div>
+                <div style="display:flex;justify-content:space-between"><span>Nivel E</span><span style="color:var(--orange);font-family:var(--font-mono)">4 nodos</span></div>
+                <div style="display:flex;justify-content:space-between"><span>Nivel F</span><span style="color:var(--red);font-family:var(--font-mono)">2 nodos</span></div>
+              </div>
+            </div>
+
+            <!-- Node popup -->
+            <div id="node-popup"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ─── SCREEN: SEMÁFOROS ─── -->
+    <div class="screen" id="screen-semaforos">
+      <div class="page-header">
+        <div>
+          <div class="page-title">Panel de Semáforos</div>
+          <div class="page-sub">30 nodos activos · Algoritmo heurístico en operación · MODO: Dinámico</div>
+        </div>
+        <div class="page-actions">
+          <button class="btn btn-ghost" onclick="toggleMode()">⚙ Cambiar a Modo Fijo</button>
+          <button class="btn btn-primary">⟳ Resincronizar Red</button>
+        </div>
+      </div>
+      <div class="grid-4" style="margin-bottom:14px;">
+        <div class="kpi-card">
+          <div class="kpi-label">Nodos en verde</div>
+          <div class="kpi-value" style="color:var(--green)" id="n-verde">14</div>
+          <div class="kpi-unit">intersecciones</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Tiempo verde prom.</div>
+          <div class="kpi-value" id="n-tverde">38</div>
+          <div class="kpi-unit">segundos / fase</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Nodos con alerta</div>
+          <div class="kpi-value" style="color:var(--orange)">2</div>
+          <div class="kpi-unit">requieren atención</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Eficiencia algoritmo</div>
+          <div class="kpi-value" style="color:var(--accent3)">94.2</div>
+          <div class="kpi-unit">% sobre óptimo teórico</div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title"><span class="icon">🚦</span>Estado de Semáforos en Tiempo Real</div>
+        <div class="semaforo-grid" id="semaforo-grid"></div>
+      </div>
+    </div>
+
+    <!-- ─── SCREEN: ANALÍTICA ─── -->
+    <div class="screen" id="screen-analitica">
+      <div class="page-header">
+        <div>
+          <div class="page-title">Analítica de Tráfico</div>
+          <div class="page-sub">Datos históricos y comparativa de rendimiento · Actualización horaria</div>
+        </div>
+        <div class="page-actions">
+          <button class="btn btn-ghost">Hoy</button>
+          <button class="btn btn-ghost">7 días</button>
+          <button class="btn btn-primary">30 días</button>
+        </div>
+      </div>
+      <div class="grid-2" style="margin-bottom:14px;">
+        <div class="card">
+          <div class="card-title"><span class="icon">📈</span>Volumen vehicular – últimas 24 horas</div>
+          <canvas id="chart-volumen" height="160"></canvas>
+        </div>
+        <div class="card">
+          <div class="card-title"><span class="icon">⏱</span>Tiempo de espera promedio – por hora</div>
+          <canvas id="chart-espera" height="160"></canvas>
+        </div>
+      </div>
+      <div class="grid-3">
+        <div class="card">
+          <div class="card-title"><span class="icon">🎯</span>Antes vs. Después SIGT</div>
+          <canvas id="chart-comparativa" height="180"></canvas>
+        </div>
+        <div class="card">
+          <div class="card-title"><span class="icon">🏆</span>Top 5 intersecciones más congestionadas</div>
+          <table class="data-table">
+            <thead><tr><th>#</th><th>Intersección</th><th>Veh/hr</th><th>Estado</th></tr></thead>
+            <tbody>
+              <tr><td>1</td><td>Av. Central / C.3</td><td style="font-family:var(--font-mono)">1,240</td><td><span class="status-badge s-crit">CRÍTICO</span></td></tr>
+              <tr><td>2</td><td>Ruta 32 / Periférico</td><td style="font-family:var(--font-mono)">1,087</td><td><span class="status-badge s-warn">ALERTA</span></td></tr>
+              <tr><td>3</td><td>Av. Central / C.7</td><td style="font-family:var(--font-mono)">984</td><td><span class="status-badge s-warn">ALERTA</span></td></tr>
+              <tr><td>4</td><td>Calle 1 / Ruta 32</td><td style="font-family:var(--font-mono)">876</td><td><span class="status-badge s-ok">NORMAL</span></td></tr>
+              <tr><td>5</td><td>Periférico / C.3</td><td style="font-family:var(--font-mono)">803</td><td><span class="status-badge s-ok">NORMAL</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="card">
+          <div class="card-title"><span class="icon">🌿</span>Impacto ambiental estimado</div>
+          <div style="padding:8px 0;">
+            <div class="progress-wrap">
+              <div class="progress-label"><span>Reducción CO₂</span><span style="color:var(--green)">-7.8%</span></div>
+              <div class="progress-bar"><div class="progress-fill" style="width:78%;background:linear-gradient(90deg,#00a040,var(--green))"></div></div>
+            </div>
+            <div class="progress-wrap">
+              <div class="progress-label"><span>Reducción ralentí</span><span style="color:var(--green)">-18.3%</span></div>
+              <div class="progress-bar"><div class="progress-fill" style="width:183%;background:linear-gradient(90deg,#00a040,var(--green));max-width:100%"></div></div>
+            </div>
+            <div class="progress-wrap">
+              <div class="progress-label"><span>Acc. en nodos SIGT</span><span style="color:var(--green)">-14.2%</span></div>
+              <div class="progress-bar"><div class="progress-fill" style="width:72%;background:linear-gradient(90deg,#00a040,var(--green))"></div></div>
+            </div>
+            <div class="progress-wrap">
+              <div class="progress-label"><span>Satisfacción ciudadana</span><span style="color:var(--accent)">81%</span></div>
+              <div class="progress-bar"><div class="progress-fill" style="width:81%"></div></div>
+            </div>
+          </div>
+          <div style="margin-top:12px;padding:10px;background:rgba(0,230,118,0.05);border:1px solid rgba(0,230,118,0.2);border-radius:4px;font-family:var(--font-mono);font-size:11px;color:var(--green);">
+            ✓ Reducción ciclos: 39 → 47 c/hr (+20.5%)<br>
+            ✓ Meta tiempo espera alcanzada: 73s (meta: ≤76s)
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ─── SCREEN: PREDICCIÓN ─── -->
+    <div class="screen" id="screen-prediccion">
+      <div class="page-header">
+        <div>
+          <div class="page-title">Predicción de Congestión</div>
+          <div class="page-sub">Modelo ML · Horizonte 2 horas · Precisión actual: 89.3%</div>
+        </div>
+        <div class="page-actions">
+          <button class="btn btn-primary">🔄 Recalcular</button>
+        </div>
+      </div>
+      <div class="grid-3" style="margin-bottom:14px;">
+        <div class="card col-span-2">
+          <div class="card-title"><span class="icon">🔮</span>Predicción de tráfico – próximas 2 horas</div>
+          <canvas id="chart-prediccion" height="180"></canvas>
+        </div>
+        <div class="card">
+          <div class="card-title"><span class="icon">📅</span>Eventos que afectan el tráfico hoy</div>
+          <div class="incident-item">
+            <div class="incident-icon">🎭</div>
+            <div class="incident-body">
+              <div class="incident-title" style="font-size:12px;">Partido Estadio Nacional</div>
+              <div class="incident-meta">19:00 hrs · Nodos IN-12,13,14 · Afectación ALTA</div>
+            </div>
+          </div>
+          <div class="incident-item">
+            <div class="incident-icon">🏫</div>
+            <div class="incident-body">
+              <div class="incident-title" style="font-size:12px;">Salida escuelas zona norte</div>
+              <div class="incident-meta">17:30 hrs · Nodos IN-04,05 · Afectación MEDIA</div>
+            </div>
+          </div>
+          <div class="incident-item">
+            <div class="incident-icon">🌧</div>
+            <div class="incident-body">
+              <div class="incident-title" style="font-size:12px;">Lluvia pronosticada</div>
+              <div class="incident-meta">16:00–21:00 hrs · Todos los nodos · Afectación BAJA-MEDIA</div>
+            </div>
+          </div>
+          <div class="incident-item">
+            <div class="incident-icon">🚧</div>
+            <div class="incident-body">
+              <div class="incident-title" style="font-size:12px;">Obra MOPT Ruta 32 km 3</div>
+              <div class="incident-meta">Todo el día · Nodo IN-09 · Carril cerrado</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title"><span class="icon">🛣</span>Predicción por corredor – nivel de congestión estimado en 2h</div>
+        <div id="routes-list"></div>
+      </div>
+    </div>
+
+    <!-- ─── SCREEN: INCIDENTES ─── -->
+    <div class="screen" id="screen-incidentes">
+      <div class="page-header">
+        <div>
+          <div class="page-title">Gestión de Incidentes</div>
+          <div class="page-sub">3 incidentes activos · Última actualización hace 2 min</div>
+        </div>
+        <div class="page-actions">
+          <button class="btn btn-ghost">📋 Historial</button>
+          <button class="btn btn-primary">+ Nuevo incidente</button>
+        </div>
+      </div>
+      <div class="grid-2" style="margin-bottom:14px;">
+        <div class="card">
+          <div class="card-title"><span class="icon">🚨</span>Incidentes activos</div>
+          <div class="incident-item">
+            <div class="incident-icon">💥</div>
+            <div class="incident-body">
+              <div class="incident-title">Colisión menor – Av. Central / Calle 7</div>
+              <div class="incident-meta">Nodo IN-08 · Carril derecho bloqueado · Unidades de tránsito en sitio</div>
+              <div style="margin-top:6px;"><span class="status-badge s-crit">EN ATENCIÓN</span></div>
+            </div>
+            <div class="incident-time">hace 8 min</div>
+          </div>
+          <div class="incident-item">
+            <div class="incident-icon">⛽</div>
+            <div class="incident-body">
+              <div class="incident-title">Vehículo detenido – Periférico Norte km 2</div>
+              <div class="incident-meta">Nodo IN-21 · Descompostura mecánica · Grúa solicitada</div>
+              <div style="margin-top:6px;"><span class="status-badge s-warn">PENDIENTE</span></div>
+            </div>
+            <div class="incident-time">hace 23 min</div>
+          </div>
+          <div class="incident-item">
+            <div class="incident-icon">🔧</div>
+            <div class="incident-body">
+              <div class="incident-title">Sensor inductivo #23 fuera de línea</div>
+              <div class="incident-meta">Nodo IN-14 · Modo respaldo activado · Técnico asignado</div>
+              <div style="margin-top:6px;"><span class="status-badge s-warn">EN PROCESO</span></div>
+            </div>
+            <div class="incident-time">hace 1h 14min</div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-title"><span class="icon">📊</span>Resumen del día</div>
+          <div class="grid-2" style="gap:8px;margin-bottom:12px;">
+            <div style="background:var(--bg3);border:1px solid var(--border);border-radius:4px;padding:10px;text-align:center;">
+              <div style="font-family:var(--font-mono);font-size:10px;color:var(--text3)">Total incidentes</div>
+              <div style="font-family:var(--font-display);font-size:28px;font-weight:700;color:var(--accent)">12</div>
+              <div style="font-family:var(--font-mono);font-size:10px;color:var(--text3)">hoy</div>
+            </div>
+            <div style="background:var(--bg3);border:1px solid var(--border);border-radius:4px;padding:10px;text-align:center;">
+              <div style="font-family:var(--font-mono);font-size:10px;color:var(--text3)">Resueltos</div>
+              <div style="font-family:var(--font-display);font-size:28px;font-weight:700;color:var(--green)">9</div>
+              <div style="font-family:var(--font-mono);font-size:10px;color:var(--text3)">75% tasa resolución</div>
+            </div>
+            <div style="background:var(--bg3);border:1px solid var(--border);border-radius:4px;padding:10px;text-align:center;">
+              <div style="font-family:var(--font-mono);font-size:10px;color:var(--text3)">T. resp. prom.</div>
+              <div style="font-family:var(--font-display);font-size:28px;font-weight:700;color:var(--yellow)">6.4</div>
+              <div style="font-family:var(--font-mono);font-size:10px;color:var(--text3)">minutos</div>
+            </div>
+            <div style="background:var(--bg3);border:1px solid var(--border);border-radius:4px;padding:10px;text-align:center;">
+              <div style="font-family:var(--font-mono);font-size:10px;color:var(--text3)">Detectados por IA</div>
+              <div style="font-family:var(--font-display);font-size:28px;font-weight:700;color:var(--accent3)">8</div>
+              <div style="font-family:var(--font-mono);font-size:10px;color:var(--text3)">67% automático</div>
+            </div>
+          </div>
+          <div class="card-title"><span class="icon">📋</span>Últimos incidentes resueltos</div>
+          <table class="data-table">
+            <thead><tr><th>Tipo</th><th>Ubicación</th><th>Duración</th><th>Estado</th></tr></thead>
+            <tbody>
+              <tr><td>Congestión anómala</td><td>C.3/Ruta 32</td><td style="font-family:var(--font-mono)">18 min</td><td><span class="status-badge s-ok">RESUELTO</span></td></tr>
+              <tr><td>Semáforo dañado</td><td>Nodo IN-02</td><td style="font-family:var(--font-mono)">42 min</td><td><span class="status-badge s-ok">RESUELTO</span></td></tr>
+              <tr><td>Vehículo detenido</td><td>Av. Central km4</td><td style="font-family:var(--font-mono)">9 min</td><td><span class="status-badge s-ok">RESUELTO</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ─── SCREEN: SISTEMA ─── -->
+    <div class="screen" id="screen-sistema">
+      <div class="page-header">
+        <div>
+          <div class="page-title">Estado del Sistema</div>
+          <div class="page-sub">Monitoreo de infraestructura · CCT activo · Uptime: 99.7%</div>
+        </div>
+        <div class="page-actions">
+          <button class="btn btn-ghost">📊 Logs</button>
+          <button class="btn btn-primary">🔄 Reiniciar módulo</button>
+        </div>
+      </div>
+
+      <div class="grid-4" style="margin-bottom:14px;">
+        <div class="kpi-card">
+          <div class="kpi-label">Uptime del sistema</div>
+          <div class="kpi-value" style="color:var(--green)">99.7</div>
+          <div class="kpi-unit">% últimos 30 días</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Latencia media</div>
+          <div class="kpi-value" id="kpi-latencia">187</div>
+          <div class="kpi-unit">ms · meta: ≤500ms</div>
+          <div class="kpi-delta up">✓ Dentro de SLA</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Sensores online</div>
+          <div class="kpi-value">117</div>
+          <div class="kpi-unit">de 120 (97.5%)</div>
+          <div class="kpi-delta down">▼ 3 offline</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Almacenamiento</div>
+          <div class="kpi-value" style="color:var(--yellow)">64</div>
+          <div class="kpi-unit">% de 100 TB usado</div>
+          <div class="kpi-delta">~36 TB disponibles</div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-title"><span class="icon">🖥</span>Recursos del servidor central</div>
+          <div class="progress-wrap" style="margin-top:8px;">
+            <div class="progress-label"><span>CPU – Blade 1 (Principal)</span><span id="sys-cpu1">68%</span></div>
+            <div class="progress-bar"><div class="progress-fill warn" id="bar-cpu1" style="width:68%"></div></div>
+          </div>
+          <div class="progress-wrap">
+            <div class="progress-label"><span>CPU – Blade 2 (IA/ML)</span><span id="sys-cpu2">82%</span></div>
+            <div class="progress-bar"><div class="progress-fill warn" id="bar-cpu2" style="width:82%"></div></div>
+          </div>
+          <div class="progress-wrap">
+            <div class="progress-label"><span>RAM total (128 GB)</span><span id="sys-ram">73%</span></div>
+            <div class="progress-bar"><div class="progress-fill warn" id="bar-ram" style="width:73%"></div></div>
+          </div>
+          <div class="progress-wrap">
+            <div class="progress-label"><span>Red – ancho de banda</span><span>34%</span></div>
+            <div class="progress-bar"><div class="progress-fill" style="width:34%"></div></div>
+          </div>
+          <div class="progress-wrap">
+            <div class="progress-label"><span>Almacenamiento SAN</span><span style="color:var(--yellow)">64%</span></div>
+            <div class="progress-bar"><div class="progress-fill warn" style="width:64%"></div></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title"><span class="icon">🔌</span>Estado de módulos</div>
+          <div class="health-grid">
+            <div class="health-item">
+              <div class="health-icon">🧠</div>
+              <div>
+                <div class="health-name">Motor IA (YOLOv8)</div>
+                <div class="health-val">✅ Operativo · v8.0.3</div>
+              </div>
+            </div>
+            <div class="health-item">
+              <div class="health-icon">📡</div>
+              <div>
+                <div class="health-name">Red de sensores</div>
+                <div class="health-val" style="color:var(--orange)">⚠ 3 offline</div>
+              </div>
+            </div>
+            <div class="health-item">
+              <div class="health-icon">🔗</div>
+              <div>
+                <div class="health-name">API ciudadana</div>
+                <div class="health-val">✅ 2,341 req/min</div>
+              </div>
+            </div>
+            <div class="health-item">
+              <div class="health-icon">🗃</div>
+              <div>
+                <div class="health-name">Base de datos</div>
+                <div class="health-val">✅ Réplica activa</div>
+              </div>
+            </div>
+            <div class="health-item">
+              <div class="health-icon">🔐</div>
+              <div>
+                <div class="health-name">Ciberseguridad</div>
+                <div class="health-val">✅ Zero Trust activo</div>
+              </div>
+            </div>
+            <div class="health-item">
+              <div class="health-icon">🌩</div>
+              <div>
+                <div class="health-name">Respaldo cloud</div>
+                <div class="health-val">✅ Último: hace 1h</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card col-span-2">
+          <div class="card-title"><span class="icon">📋</span>Log del sistema – últimas entradas</div>
+          <div id="sys-log" style="font-family:var(--font-mono);font-size:11px;max-height:130px;overflow-y:auto;"></div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /content -->
+</div><!-- /main -->
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<script>
+// ─────────────────────────────────────────────
+// DATA & CONFIG
+// ─────────────────────────────────────────────
+const INTERSECTIONS = [
+  {id:'IN-01', name:'Av. Central / Calle 1', x:150, y:120, status:'ok'},
+  {id:'IN-02', name:'Av. Central / Calle 3', x:310, y:120, status:'warn'},
+  {id:'IN-03', name:'Av. Central / Calle 7', x:480, y:120, status:'ok'},
+  {id:'IN-04', name:'Av. Central / Periférico', x:650, y:120, status:'ok'},
+  {id:'IN-05', name:'Ruta 32 / Calle 1', x:150, y:240, status:'ok'},
+  {id:'IN-06', name:'Ruta 32 / Calle 3', x:310, y:240, status:'crit'},
+  {id:'IN-07', name:'Ruta 32 / Calle 7', x:480, y:240, status:'crit'},
+  {id:'IN-08', name:'Ruta 32 / Periférico', x:650, y:240, status:'warn'},
+  {id:'IN-09', name:'Calle 1 / Sur', x:150, y:330, status:'ok'},
+  {id:'IN-10', name:'Calle 3 / Sur', x:310, y:330, status:'ok'},
+  {id:'IN-11', name:'Calle 7 / Sur', x:480, y:330, status:'ok'},
+  {id:'IN-12', name:'Periférico / Sur', x:650, y:330, status:'warn'},
+  {id:'IN-13', name:'Av. Central / Calle 8', x:800, y:120, status:'ok'},
+  {id:'IN-14', name:'Ruta 32 / Calle 8', x:800, y:240, status:'warn'},
+];
+
+const STATUS_COLORS = {ok:'#00e676', warn:'#ff9100', crit:'#ff3d57'};
+const STATUS_LABELS = {ok:'LIBRE (A/B)', warn:'MODERADO (C/D)', crit:'CRÍTICO (E/F)'};
+
+const SEMAFOROS_DATA = [
+  {id:'IN-01', name:'Av. Central / C.1', fase:'VERDE', timer:28, vol:340, ciclos:47},
+  {id:'IN-02', name:'Av. Central / C.3', fase:'ROJO', timer:12, vol:620, ciclos:41},
+  {id:'IN-03', name:'Av. Central / C.7', fase:'VERDE', timer:42, vol:490, ciclos:46},
+  {id:'IN-04', name:'Av. Central / Perf.', fase:'AMARILLO', timer:3, vol:380, ciclos:48},
+  {id:'IN-05', name:'Ruta 32 / C.1', fase:'ROJO', timer:8, vol:520, ciclos:44},
+  {id:'IN-06', name:'Ruta 32 / C.3', fase:'VERDE', timer:55, vol:870, ciclos:38},
+  {id:'IN-07', name:'Ruta 32 / C.7', fase:'ROJO', timer:4, vol:940, ciclos:35},
+  {id:'IN-08', name:'Ruta 32 / Perf.', fase:'VERDE', timer:31, vol:720, ciclos:42},
+  {id:'IN-09', name:'C.1 / Sur', fase:'VERDE', timer:22, vol:290, ciclos:49},
+  {id:'IN-10', name:'C.3 / Sur', fase:'AMARILLO', timer:2, vol:350, ciclos:47},
+  {id:'IN-11', name:'C.7 / Sur', fase:'ROJO', timer:18, vol:410, ciclos:46},
+  {id:'IN-12', name:'Perf. / Sur', fase:'VERDE', timer:37, vol:580, ciclos:43},
+  {id:'IN-13', name:'Av.C / C.8', fase:'ROJO', timer:9, vol:280, ciclos:50},
+  {id:'IN-14', name:'R32 / C.8 ⚠', fase:'FIJO', timer:30, vol:450, ciclos:39},
+  {id:'IN-15', name:'Diagonal A/C.1', fase:'VERDE', timer:14, vol:310, ciclos:46},
+];
+
+// ─────────────────────────────────────────────
+// NAV
+// ─────────────────────────────────────────────
+let currentScreen = 'mapa';
+let chartsInitialized = {};
+
+function showScreen(name) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById('screen-' + name).classList.add('active');
+  document.querySelectorAll('.nav-tab').forEach((t,i) => {
+    const screens = ['mapa','semaforos','analitica','prediccion','incidentes','sistema'];
+    t.classList.toggle('active', screens[i] === name);
+  });
+  currentScreen = name;
+  if (!chartsInitialized[name]) {
+    setTimeout(() => initCharts(name), 50);
+    chartsInitialized[name] = true;
+  }
+}
+
+function setActive(el) {
+  document.querySelectorAll('.sidebar-item').forEach(i => i.classList.remove('active'));
+  el.classList.add('active');
+}
+
+// ─────────────────────────────────────────────
+// CLOCK
+// ─────────────────────────────────────────────
+function updateClock() {
+  const now = new Date();
+  document.getElementById('clock').textContent =
+    now.toLocaleTimeString('es-CR', {hour:'2-digit',minute:'2-digit',second:'2-digit'});
+}
+updateClock();
+setInterval(updateClock, 1000);
+
+// ─────────────────────────────────────────────
+// MAP INTERSECTIONS
+// ─────────────────────────────────────────────
+function drawIntersections() {
+  const g = document.getElementById('intersections');
+  g.innerHTML = '';
+  INTERSECTIONS.forEach(n => {
+    const color = STATUS_COLORS[n.status];
+    const g2 = document.createElementNS('http://www.w3.org/2000/svg','g');
+    g2.setAttribute('class','intersection');
+    g2.setAttribute('transform',`translate(${n.x},${n.y})`);
+    g2.innerHTML = `
+      <circle r="16" class="node-outer" stroke="${color}"/>
+      <circle r="11" class="node-mid" stroke="${color}"/>
+      <circle r="6" class="node-inner" fill="${color}" filter="url(#glow-filter)"/>
+      <circle r="10" class="node-ring" stroke="${color}" style="animation-delay:${Math.random()*2}s"/>
+      <text y="24" text-anchor="middle" style="fill:${color};font-family:'Share Tech Mono',monospace;font-size:9px;">${n.id}</text>
+    `;
+    g2.addEventListener('mouseenter', (e) => showPopup(e, n));
+    g2.addEventListener('mouseleave', hidePopup);
+    g.appendChild(g2);
+  });
+}
+
+function showPopup(e, node) {
+  const popup = document.getElementById('node-popup');
+  const vol = Math.floor(300 + Math.random()*800);
+  const vel = Math.floor(18 + Math.random()*35);
+  const wait = Math.floor(30 + Math.random()*90);
+  const color = STATUS_COLORS[node.status];
+  popup.innerHTML = `
+    <div class="popup-title">${node.id}</div>
+    <div style="font-size:11px;color:#6a9cc8;margin-bottom:8px;">${node.name}</div>
+    <div class="popup-row"><span>Volumen</span><span>${vol} veh/hr</span></div>
+    <div class="popup-row"><span>Velocidad</span><span>${vel} km/h</span></div>
+    <div class="popup-row"><span>T. espera</span><span>${wait} seg</span></div>
+    <div class="popup-row"><span>Ciclos/hr</span><span>${38 + Math.floor(Math.random()*12)}</span></div>
+    <div class="popup-status" style="background:${color}20;color:${color};border:1px solid ${color}40;">${STATUS_LABELS[node.status]}</div>
+  `;
+  const rect = document.getElementById('map-container').getBoundingClientRect();
+  const svgRect = document.getElementById('map-svg').getBoundingClientRect();
+  const scaleX = svgRect.width / 900;
+  const scaleY = svgRect.height / 400;
+  const px = node.x * scaleX - 100;
+  const py = node.y * scaleY - 160;
+  popup.style.left = Math.max(5, Math.min(px, svgRect.width - 210)) + 'px';
+  popup.style.top = Math.max(5, py) + 'px';
+  popup.style.display = 'block';
+}
+
+function hidePopup() {
+  document.getElementById('node-popup').style.display = 'none';
+}
+
+drawIntersections();
+
+// ─────────────────────────────────────────────
+// SEMAFOROS GRID
+// ─────────────────────────────────────────────
+function renderSemaforos() {
+  const grid = document.getElementById('semaforo-grid');
+  grid.innerHTML = '';
+  SEMAFOROS_DATA.forEach(s => {
+    const div = document.createElement('div');
+    div.className = 'semaforo-card';
+    const isGreen = s.fase === 'VERDE';
+    const isYellow = s.fase === 'AMARILLO';
+    const isRed = s.fase === 'ROJO';
+    const isFijo = s.fase === 'FIJO';
+    const timerColor = isGreen ? 'var(--green)' : isYellow ? 'var(--yellow)' : isFijo ? 'var(--text3)' : 'var(--red)';
+    div.innerHTML = `
+      <div class="semaforo-id">${s.id}</div>
+      <div class="semaforo-name">${s.name}</div>
+      <div class="lights">
+        <div class="light ${isRed || isFijo ? 'on-red' : 'off'}"></div>
+        <div class="light ${isYellow ? 'on-yellow' : 'off'}"></div>
+        <div class="light ${isGreen ? 'on-green' : 'off'}"></div>
+      </div>
+      <div class="semaforo-timer" style="color:${timerColor}" id="t-${s.id}">${s.timer}s</div>
+      <div class="semaforo-info">${s.vol} veh/hr · ${s.ciclos} c/hr</div>
+    `;
+    grid.appendChild(div);
+  });
+}
+
+renderSemaforos();
+
+// ─────────────────────────────────────────────
+// CHARTS
+// ─────────────────────────────────────────────
+const CHART_DEFAULTS = {
+  plugins: { legend: { labels: { color: '#6a9cc8', font: { family: 'Share Tech Mono', size: 10 } } } },
+  scales: {
+    x: { ticks: { color: '#3a6090', font: { family: 'Share Tech Mono', size: 9 } }, grid: { color: '#0a1c3540' } },
+    y: { ticks: { color: '#3a6090', font: { family: 'Share Tech Mono', size: 9 } }, grid: { color: '#0a1c3580' } }
+  }
+};
+
+function hours() {
+  return Array.from({length:24},(_,i)=>i.toString().padStart(2,'0')+':00');
+}
+function randData(n, min, max) {
+  return Array.from({length:n},()=>Math.floor(min + Math.random()*(max-min)));
+}
+
+function initCharts(screen) {
+  if (screen === 'analitica') {
+    const volData = [320,280,210,180,160,200,480,820,1100,980,860,750,820,890,940,1050,1180,980,850,760,680,540,420,360];
+    new Chart(document.getElementById('chart-volumen').getContext('2d'), {
+      type: 'bar',
+      data: {
+        labels: hours(),
+        datasets: [{
+          label: 'Veh/hora',
+          data: volData,
+          backgroundColor: volData.map(v => v > 1000 ? '#ff3d5788' : v > 700 ? '#ff910088' : '#00d4ff44'),
+          borderColor: volData.map(v => v > 1000 ? '#ff3d57' : v > 700 ? '#ff9100' : '#00d4ff'),
+          borderWidth: 1
+        }]
+      },
+      options: { ...CHART_DEFAULTS, responsive:true, plugins:{...CHART_DEFAULTS.plugins, legend:{display:false}} }
+    });
+
+    const esperaData = [42,38,35,32,30,36,68,95,120,108,96,84,90,98,105,118,132,110,94,85,78,65,54,46];
+    new Chart(document.getElementById('chart-espera').getContext('2d'), {
+      type: 'line',
+      data: {
+        labels: hours(),
+        datasets: [
+          { label: 'T. espera SIGT (seg)', data: esperaData, borderColor:'#00d4ff', backgroundColor:'#00d4ff15', tension:0.4, fill:true, pointRadius:2 },
+          { label: 'Línea base (semáforos fijos)', data: esperaData.map(v=>Math.round(v*1.28)), borderColor:'#ff3d57', backgroundColor:'transparent', tension:0.4, borderDash:[5,5], pointRadius:0 }
+        ]
+      },
+      options: { ...CHART_DEFAULTS, responsive:true }
+    });
+
+    new Chart(document.getElementById('chart-comparativa').getContext('2d'), {
+      type: 'radar',
+      data: {
+        labels: ['Ciclos/hr','Vel. prom.','T. espera*','Detección','Incidentes*','CO₂*'],
+        datasets: [
+          { label: 'SIGT-CR', data: [92,75,85,92,86,78], borderColor:'#00d4ff', backgroundColor:'#00d4ff25', pointBackgroundColor:'#00d4ff' },
+          { label: 'Semáforos fijos', data: [66,55,40,0,60,58], borderColor:'#ff3d57', backgroundColor:'#ff3d5720', pointBackgroundColor:'#ff3d57' }
+        ]
+      },
+      options: {
+        responsive:true,
+        plugins: CHART_DEFAULTS.plugins,
+        scales: { r: { ticks:{ color:'#3a6090', font:{family:'Share Tech Mono',size:9}, stepSize:20 }, grid:{color:'#0a1c3580'}, pointLabels:{color:'#6a9cc8',font:{family:'Exo 2',size:10}} } }
+      }
+    });
+  }
+
+  if (screen === 'prediccion') {
+    const now = new Date();
+    const labels = [];
+    const actual = [];
+    const predicted = [];
+    for (let i = -6; i <= 8; i++) {
+      const t = new Date(now.getTime() + i*15*60000);
+      labels.push(t.toLocaleTimeString('es-CR',{hour:'2-digit',minute:'2-digit'}));
+      if (i <= 0) actual.push(Math.floor(600 + Math.sin(i*0.5)*200 + Math.random()*100));
+      else { actual.push(null); predicted.push(Math.floor(700 + Math.sin((i+1)*0.5)*250 + 50)); }
+      if (i > 0) {}
+    }
+    new Chart(document.getElementById('chart-prediccion').getContext('2d'), {
+      type: 'line',
+      data: {
+        labels,
+        datasets: [
+          { label: 'Datos reales', data: actual, borderColor:'#00d4ff', backgroundColor:'#00d4ff20', tension:0.4, fill:true, pointRadius:3, spanGaps:false },
+          { label: 'Predicción IA', data: [...Array(7).fill(null), ...Array.from({length:9},(_,i)=>Math.floor(700+Math.sin(i*0.6)*200+Math.random()*80))], borderColor:'#ffd740', backgroundColor:'#ffd74015', tension:0.4, borderDash:[6,3], fill:true, pointRadius:2 },
+          { label: 'Umbral alerta', data: Array(15).fill(900), borderColor:'#ff3d5760', borderDash:[3,3], pointRadius:0, fill:false }
+        ]
+      },
+      options: { ...CHART_DEFAULTS, responsive:true }
+    });
+
+    // Routes
+    const routes = [
+      {name:'Av. Central (completo)', icon:'🛣', pct:78, level:'high'},
+      {name:'Ruta 32 → Periférico Norte', icon:'🚗', pct:91, level:'crit'},
+      {name:'Calle 3 (norte-sur)', icon:'🛤', pct:55, level:'med'},
+      {name:'Periférico Este', icon:'🛣', pct:32, level:'low'},
+      {name:'Calle 7 (centro)', icon:'🚗', pct:67, level:'high'},
+    ];
+    const rl = document.getElementById('routes-list');
+    rl.innerHTML = '';
+    routes.forEach(r => {
+      const color = r.level==='crit'?'#ff3d57':r.level==='high'?'#ff9100':r.level==='med'?'#ffd740':'#00e676';
+      rl.innerHTML += `
+        <div class="route-card">
+          <div class="route-icon">${r.icon}</div>
+          <div class="route-info">
+            <div class="route-name">${r.name}</div>
+            <div class="route-detail">Proyección 2h: ${r.pct > 80 ? 'Alta congestión esperada' : r.pct > 60 ? 'Congestión moderada' : 'Flujo normal'}</div>
+            <div class="congestion-bar"><div class="congestion-fill c-${r.level}" style="width:${r.pct}%"></div></div>
+          </div>
+          <div class="route-pct" style="color:${color}">${r.pct}%</div>
+        </div>
+      `;
+    });
+  }
+}
+
+// ─────────────────────────────────────────────
+// SYSTEM LOG
+// ─────────────────────────────────────────────
+const LOG_ENTRIES = [
+  {t:'10:42:18', level:'INFO', msg:'Algoritmo heurístico: fase ajustada IN-07 → 55s verde (densidad: 87%)'},
+  {t:'10:41:55', level:'WARN', msg:'Sensor inductivo #23 no responde – modo respaldo activado'},
+  {t:'10:41:33', level:'INFO', msg:'Ciclo completado · Red completa · 47 c/hr · eficiencia: 94.2%'},
+  {t:'10:40:12', level:'INFO', msg:'IA detectó vehículo detenido en IN-21 → incidente generado auto.'},
+  {t:'10:39:47', level:'INFO', msg:'Predicción ML actualizada · próximas 2h cargadas correctamente'},
+  {t:'10:38:30', level:'WARN', msg:'CPU Blade-2 sobre 80% → alert threshold alcanzado'},
+  {t:'10:37:15', level:'INFO', msg:'Backup incremental completado → 3.2 GB → cloud OK'},
+  {t:'10:35:02', level:'INFO', msg:'2,341 req/min API ciudadana · latencia 187ms · sin errores'},
+];
+
+function renderLog() {
+  const el = document.getElementById('sys-log');
+  if (!el) return;
+  el.innerHTML = LOG_ENTRIES.map(e => {
+    const color = e.level==='WARN'?'var(--orange)':e.level==='ERROR'?'var(--red)':'var(--text3)';
+    return `<div style="padding:3px 0;border-bottom:1px solid #0a1c35;display:flex;gap:8px;">
+      <span style="color:#3a6090;min-width:68px">${e.t}</span>
+      <span style="color:${color};min-width:36px">${e.level}</span>
+      <span style="color:var(--text2)">${e.msg}</span>
+    </div>`;
+  }).join('');
+}
+renderLog();
+
+// ─────────────────────────────────────────────
+// LIVE SIMULATION
+// ─────────────────────────────────────────────
+let simTimers = {};
+
+SEMAFOROS_DATA.forEach(s => {
+  simTimers[s.id] = s.timer;
+});
+
+function simulateSemaforos() {
+  SEMAFOROS_DATA.forEach(s => {
+    if (s.fase === 'FIJO') return;
+    simTimers[s.id]--;
+    if (simTimers[s.id] <= 0) {
+      if (s.fase === 'VERDE') {
+        s.fase = 'AMARILLO';
+        simTimers[s.id] = 3;
+      } else if (s.fase === 'AMARILLO') {
+        s.fase = 'ROJO';
+        simTimers[s.id] = Math.floor(20 + Math.random() * 30);
+      } else {
+        s.fase = 'VERDE';
+        simTimers[s.id] = Math.floor(25 + Math.random() * 35);
+      }
+    }
+    const el = document.getElementById(`t-${s.id}`);
+    if (el) {
+      el.textContent = simTimers[s.id] + 's';
+      const color = s.fase==='VERDE'?'var(--green)':s.fase==='AMARILLO'?'var(--yellow)':'var(--red)';
+      el.style.color = color;
+    }
+  });
+
+  if (currentScreen === 'semaforos') renderSemaforos();
+}
+
+setInterval(simulateSemaforos, 1000);
+
+// Fluctuate KPIs
+function fluctuate() {
+  const vehiculos = 4100 + Math.floor(Math.random()*400);
+  const vel = 24 + Math.floor(Math.random()*10);
+  const ciclos = 45 + Math.floor(Math.random()*5);
+  const espera = 68 + Math.floor(Math.random()*15);
+  const latencia = 160 + Math.floor(Math.random()*60);
+  const cpu = 60 + Math.floor(Math.random()*30);
+
+  const vEl = document.getElementById('kpi-vehiculos');
+  if (vEl) vEl.textContent = vehiculos.toLocaleString('es-CR');
+  const velEl = document.getElementById('kpi-vel');
+  if (velEl) velEl.textContent = vel;
+  const cEl = document.getElementById('kpi-ciclos');
+  if (cEl) cEl.textContent = ciclos;
+  const eEl = document.getElementById('kpi-espera');
+  if (eEl) eEl.textContent = espera;
+  const lEl = document.getElementById('kpi-latencia');
+  if (lEl) lEl.textContent = latencia;
+
+  const cpuStr = cpu + '%';
+  ['sb-cpu','sys-cpu1'].forEach(id => { const e = document.getElementById(id); if(e) e.textContent = cpuStr; });
+  ['sb-cpu-bar','bar-cpu1'].forEach(id => { const e = document.getElementById(id); if(e) e.style.width = cpuStr; });
+}
+
+setInterval(fluctuate, 4000);
+
+// Toggle mode button
+function toggleMode() {
+  const btn = event.target;
+  if (btn.textContent.includes('Fijo')) {
+    btn.textContent = '⚙ Volver a Modo Dinámico';
+    btn.style.color = 'var(--yellow)';
+    btn.style.borderColor = 'var(--yellow)';
+  } else {
+    btn.textContent = '⚙ Cambiar a Modo Fijo';
+    btn.style.color = '';
+    btn.style.borderColor = '';
+  }
+}
+
+// Init analitica charts on first load
+setTimeout(() => initCharts('analitica'), 100);
+
+</script>
+</body>
+</html>
